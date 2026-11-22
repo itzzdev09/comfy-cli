@@ -143,6 +143,11 @@ history.
   alone, because one name-keyed slot belongs to the final occurrence and writing
   an earlier one's value there would be a corrupt read rather than a stale one.
 
+- `comfy generate --emit-workflow` / `--emit-ops` with two or more `--image`
+  files no longer builds a chain of the deprecated `ImageBatch` node. The
+  images now go into one `BatchImagesNode` (one slot per image, in `--image`
+  order), so the emitted graph has no node marked deprecated in ComfyUI. N
+  images now give one batch node instead of N-1.
 - Outputs from `comfy run` on a UI-format workflow (the canvas `nodes` +
   `links` shape, which is how the Comfy agent runs a canvas) now drag back onto
   the ComfyUI canvas as a workflow. The run sends the canvas graph as
@@ -171,6 +176,17 @@ history.
   cached token's own session, so Cloud jobs keep renewing, and warns when it
   cannot. API keys, `COMFY_CLOUD_AUTH_TOKEN`, `comfy deploy run` and a ComfyUI
   on another host (which gets no partner-node credential, as before) are
+  unchanged.
+- A local `comfy run` signed in with `comfy cloud login` no longer asks Comfy
+  Cloud for a partner-node token on every run once a mint has failed (Comfy
+  Cloud refused it, was unreachable or did not answer). comfy-cli remembers
+  the failure for that sign-in and environment for 10 minutes. Meanwhile runs
+  make no mint request and get the sign-in token, refreshed unless it is under
+  a minute old. A hanging mint is tried once per 10 minutes, not on every run;
+  only the runs that start while it hangs wait for it. A new
+  `comfy cloud login` or `comfy setup` sign-in, `comfy cloud logout`, a
+  successful mint, and a successful renewal that the session's end does not
+  cut short end the wait. Renewal of a cached partner-node token is
   unchanged.
 - Two `comfy model download` runs from different workspaces aimed at the same
   file now refuse each other. Before, each workspace kept its own download
